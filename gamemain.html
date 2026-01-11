@@ -1,0 +1,1131 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>เกมตอบคำถามพลังงานสะอาด</title>
+  <!-- โหลดฟอนต์ Sarabun ให้ถูกต้อง -->
+  <https://fonts.googleapis.com>
+  <https://fonts.gstatic.com>
+  <!-- ใช้น้ำหนัก 400/600/700 -->
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet--bg: #0f172a;">
+  
+<style>
+    :root{
+      --bg: #0f172a;
+      --card: #111827;
+      --muted: #9ca3af;
+      --text: #e5e7eb;
+      --primary: #2563eb;
+      --primary-dark: #1e40af;
+      --accent: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --border: #1f2937;
+      --shadow: 0 12px 30px rgba(0,0,0,.35);
+    }
+    *{ box-sizing: border-box; }
+    html, body{
+      height: 100%;
+      background: radial-gradient(1200px 600px at 80% -20%, #1d4ed8 0%, transparent 60%),
+                  radial-gradient(800px 400px at -10% 20%, #22c55e 0%, transparent 50%),
+                  var(--bg);
+      color: var(--text);
+      font-family: "Sarabun", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    /* ===== ปรับให้หน้ากว้างขึ้นและชิดขอบมากขึ้น ===== */
+    .container{
+      max-width: 1200px;   /* เดิม 920px → กว้างขึ้น */
+      margin: 0 auto;
+      padding: 16px;       /* เดิม 24px → ชิดขอบมากขึ้น */
+    }
+
+    header{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    header .title{ font-weight: 700; font-size: 1.4rem; letter-spacing: .2px; }
+    header .subtitle{ color: var(--muted); font-size: .95rem; }
+
+    /* ลด padding การ์ด เพื่อให้เนื้อหากว้างขึ้น และพื้นหลังครอบตามความยาวเนื้อหา */
+    .card{
+      background: linear-gradient(180deg, rgba(31,41,55,.85), rgba(17,24,39,.9));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 16px;    /* เดิม 20px → 16px */
+    }
+
+    .btn{
+      appearance: none; border: 0; padding: 12px 16px; border-radius: 12px;
+      font-weight: 600; color: #fff; background: var(--primary); cursor: pointer;
+      transition: transform .06s ease, background .2s ease, box-shadow .2s ease;
+      box-shadow: 0 8px 20px rgba(37,99,235,.35);
+    }
+    .btn:hover{ background: var(--primary-dark); }
+    .btn:active{ transform: translateY(1px); }
+    .btn.secondary{ background: #374151; box-shadow: none; }
+    .btn.success{ background: var(--accent); box-shadow: 0 8px 20px rgba(34,197,94,.35); }
+    .btn.danger{ background: var(--danger); box-shadow: 0 8px 20px rgba(239,68,68,.35); }
+    .btn.warn{ background: var(--warn); color:#1f2937; }
+
+    .screen{ display: none; opacity: 0; transform: translateY(10px) scale(.99);
+      transition: opacity .25s ease, transform .25s ease; }
+    .screen.active{ display: block; opacity: 1; transform: translateY(0) scale(1); }
+
+    .start-hero{ text-align: center; padding: 24px 12px 10px; }
+    .start-hero h1{ margin: 0 0 6px 0; font-size: 2rem; }
+    .start-hero p{ color: var(--muted); margin: 0; }
+    .start-actions{ display: grid; place-items:center; padding: 18px 0 8px; }
+
+    .hud{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .pill{ display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border-radius: 999px; background: #0b1220; border: 1px solid var(--border); }
+    .pill .label{ color: var(--muted); font-size: .95rem; }
+    .pill .value{ font-weight: 700; }
+    .pill.time .value{ color: var(--warn); }
+    .pill.score .value{ color: var(--accent); }
+
+    .question{ font-weight: 600; font-size: 1.12rem; margin-bottom: 12px; }
+    .choices{ display: grid; gap: 10px; }
+
+    .choice{
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      gap: 12px; padding: 12px; border-radius: 12px;
+      background: #0b1220; border: 1px solid var(--border);
+      cursor: pointer; user-select: none;
+      transition: border-color .2s ease, background .2s ease, transform .06s ease;
+    }
+    .choice span{ display: block; width: 100%; }
+    .choice:hover{ border-color: #334155; background: #0f1626; }
+    .choice:active{ transform: translateY(1px); }
+    .choice.correct{ border-color: rgba(34,197,94,.9); }
+    .choice.incorrect{ border-color: rgba(239,68,68,.9); }
+
+    .feedback{ margin-top: 8px; min-height: 22px; font-weight: 600; font-size: .96rem; }
+    .feedback.ok{ color: var(--accent); }
+    .feedback.no{ color: var(--danger); }
+
+    .summary-grid{ display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .summary-item{ background: #0b1220; border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; }
+    .summary-item h3{ margin: 0 0 6px 0; font-size: 1rem; color: var(--muted); }
+    .summary-item .value{ font-weight: 700; font-size: 1.2rem; }
+    .wrong-list{ display: grid; gap: 10px; margin-top: 8px; }
+    .wrong-list .wrong{
+      background: #140f10; border: 1px solid rgba(239,68,68,.5);
+      border-radius: 10px; padding: 8px 10px; color: #fecaca; font-size: .95rem;
+    }
+    .save-row{ display: grid; grid-template-columns: 1fr auto; gap: 12px; margin-top: 12px; }
+    input[type="text"]{
+      width: 100%; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid var(--border); background: #0b1220; color: var(--text);
+      outline: none; font-size: 1rem;
+    }
+
+    .leaderboard{ margin-top: 14px; background: #0b1220; border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; }
+    .leaderboard h3{ margin: 0 0 12px 0; font-size: 1rem; color: var(--muted); } /* + spacing */
+    .lb-list{ display: grid; gap: 8px; }
+    .lb-item{
+      display: grid; grid-template-columns: 36px 1fr auto auto; gap: 10px; align-items: center;
+      padding: 10px 12px; /* กว้างขึ้นเล็กน้อย */
+      border-radius: 12px; background: #0f1626; border: 1px solid #233047;
+      font-size: .95rem;
+    }
+    .lb-item .rank{
+      width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+      font-weight: 700; background: #111827; color: var(--muted); border: 1px solid #283143;
+    }
+    .lb-item .name{ font-weight: 600; }
+    .lb-item .score{ color: var(--accent); font-weight: 700; }
+    .lb-item .time{ color: var(--warn); font-weight: 700; }
+
+    /* เอฟเฟกต์ Level ทำงานทุกจอ */
+    .pill.level .value { color: #38bdf8; }
+    @keyframes levelPop {
+      0% { transform: scale(0.96); filter: brightness(1.1); }
+      60% { transform: scale(1.03); filter: brightness(1.25); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+    .level-pop { animation: levelPop .5s ease; }
+
+    /* ===== End Screen: ซ้าย=สรุปผล, ขวา=Leaderboard (คนละกรอบ) ===== */
+    .end-layout{
+      display: grid;
+      /* ซ้ายกว้างขึ้น ขวายืดหยุ่น กว้างขึ้นกว่าของเดิม */
+      grid-template-columns: minmax(0, 1.7fr) minmax(380px, 1.2fr);
+      gap: 10px;           /* เดิม 14px → ชิดขึ้น */
+      align-items: stretch;/* ให้การ์ดแต่ละใบสูงตามเนื้อหา */
+    }
+    .end-layout .card{ height: auto; } /* ให้พื้นหลังตามความยาวข้อมูลจริง */
+    .end-layout .leaderboard{
+      margin-top: 0;
+      overflow: auto;      /* รายการเยอะค่อยเลื่อนภายใน */
+      max-height: none;    /* ไม่จำกัดความสูง → พื้นหลังยาวตามข้อมูล */
+    }
+
+    @media (max-width: 640px){
+      .hud{ grid-template-columns: 1fr; }
+      header{ flex-direction: column; gap: 4px; align-items: flex-start; }
+      .lb-item{ grid-template-columns: 28px 1fr auto; }
+      .lb-item .time{ display: none; }
+      .end-layout{ grid-template-columns: 1fr; gap: 12px; }
+    }
+  </style>
+
+
+</head>
+
+<body>
+  
+<div class="container">
+    <header>
+      <div class="title">เกมตอบคำถามพลังงานสะอาด</div>
+      <div class="subtitle">ตอบให้ไว ได้คะแนนเพิ่มเมื่อถูกต้อง • เวลาหมดหรือคำถามหมด = จบเกม</div>
+    </header>
+
+    <!-- Start Screen -->
+    <section id="screen-start" class="screen active">
+      <div class="card">
+        <div class="start-hero">
+          <h1>เริ่มเกมกันเลยไหม?</h1>
+          <!-- ให้ตรงกับ START_TIME = 30 -->
+          <p>กดปุ่มด้านล่างเพื่อเริ่มจับเวลา <strong>30 วินาที</strong> และตอบคำถามทีละข้อ (ไม่ซ้ำในหนึ่งเกม)</p>
+          <p>หากตอบถูกจะได้ +1.2 คะแนน และเวลาจะถูก +4 วินาที / หากตอบผิดเวลาจะถูก -2 วินาที</p>
+        </div>
+        <div class="start-actions">
+          <button id="btnStart" class="btn">Start Game</button>
+        </div>
+        <div class="leaderboard">
+          <h3>📊 ตารางอันดับ (Leaderboard)</h3>
+          <div id="lbStart" class="lb-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Screen -->
+    <section id="screen-game" class="screen">
+      <div class="hud">
+        <div class="pill time">
+          <div class="label">⏱ เวลา</div>
+          <!-- ปรับค่าเริ่มต้นที่โชว์ให้เป็น 30s -->
+          <div class="value" id="timeLeft">30s</div>
+        </div>
+        <div class="pill score">
+          <div class="label">⭐ คะแนน</div>
+          <div class="value" id="score">0</div>
+        </div>
+        <div class="pill level">
+          <div class="label">🔋 ระดับ</div>
+          <div class="value" id="levelText">Lv.1 — นักสำรวจพลังงาน</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="questionArea">
+          <div id="qText" class="question">…</div>
+          <div id="choices" class="choices"></div>
+          <div id="feedback" class="feedback"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- End Screen -->
+    <section id="screen-end" class="screen">
+      <div class="end-layout">
+        <!-- ซ้าย: กรอบสรุปผล (Card #1) -->
+        <div class="card">
+          <div class="start-hero">
+            <h1>สรุปผลเกม</h1>
+            <p>หมดเวลา หรือคำถามหมดแล้ว มาดูผลลัพธ์กัน!</p>
+          </div>
+
+          <div class="summary-grid">
+            <div class="summary-item">
+              <h3>คะแนนรวม</h3>
+              <div id="sumScore" class="value">0</div>
+            </div>
+            <div class="summary-item">
+              <h3>เวลาที่เล่น</h3>
+              <div id="sumTime" class="value">0 วินาที</div>
+            </div>
+          </div>
+
+          <div class="summary-item" style="margin-top:12px">
+            <h3>รายการข้อที่ตอบผิด</h3>
+            <div id="sumWrong" class="wrong-list"></div>
+          </div>
+
+          <div class="save-row">
+            <input id="playerName" type="text" placeholder="กรอกชื่อผู้เล่นเพื่อบันทึกคะแนน" />
+            <button id="btnSave" class="btn success">บันทึกคะแนน</button>
+          </div>
+
+          <div class="start-actions" style="padding-top:14px">
+            <button id="btnRestart" class="btn secondary">เล่นใหม่</button>
+          </div>
+        </div>
+
+        <!-- ขวา: กรอบ Leaderboard (Card #2) -->
+        <div class="card">
+          <div class="leaderboard">
+            <h3>📊 ตารางอันดับ (Leaderboard)</h3>
+            <div id="lbEnd" class="lb-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /* ============================================================
+       เกมตอบคำถามพลังงานสะอาด (ไม่ซ้ำในหนึ่งเกม)
+       - เริ่มเวลา 30s; ถูก +5s/+2 คะแนน; ผิด -2s
+       - จบเกมเมื่อเวลาหมด หรือ "คำถามหมด"
+       - Leaderboard: localStorage
+       ============================================================ */
+
+    const QUESTIONS = [
+      { id: 1, text: "พลังงานแสงอาทิตย์มาจากอะไร?",
+        choices: [
+          { text: "ลม", correct: false },
+          { text: "ดวงอาทิตย์", correct: true },
+          { text: "น้ำ", correct: false },
+          { text: "ดวงจันทร์", correct: false },
+        ]},
+      { id: 2, text: "พลังงานน้ำเกิดจากการใช้สิ่งใด?",
+        choices: [
+          { text: "การไหลของน้ำ", correct: true },
+          { text: "การเผาไหม้ไม้", correct: false },
+          { text: "การหมุนของลม", correct: false },
+          { text: "ความร้อนใต้ดิน", correct: false },
+        ]},
+      { id: 3, text: "พลังงานลมใช้เครื่องจักรชนิดใดในการผลิตไฟฟ้า?",
+        choices: [
+          { text: "กังหันลม", correct: true },
+          { text: "กังหันน้ำ", correct: false },
+          { text: "แผงโซลาร์เซลล์", correct: false },
+          { text: "เตาเผา", correct: false },
+        ]},
+      { id: 4, text: "พลังงานใต้พิภพได้มาจากอะไร?",
+        choices: [
+          { text: "ความร้อนในดวงอาทิตย์", correct: false },
+          { text: "ความร้อนใต้พื้นโลก", correct: true },
+          { text: "ความเย็นจากน้ำแข็ง", correct: false },
+          { text: "ความร้อนจากไฟป่า", correct: false },
+        ]},
+      { id: 5, text: "พลังงานชีวมวลใช้วัสดุใดเป็นแหล่งพลังงาน?",
+        choices: [
+          { text: "แผงโซลาร์เซลล์", correct: false },
+          { text: "เศษพืชและไม้", correct: true },
+          { text: "ลมแรง", correct: false },
+          { text: "น้ำทะเล", correct: false },
+        ]},
+      { id: 6, text: "แผงโซลาร์เซลล์ทำหน้าที่หลักคืออะไร?",
+        choices: [
+          { text: "เปลี่ยนแสงอาทิตย์เป็นไฟฟ้า", correct: true },
+          { text: "เปลี่ยนลมเป็นน้ำ", correct: false },
+          { text: "เก็บลมให้เย็นลง", correct: false },
+          { text: "เปลี่ยนน้ำเป็นแสง", correct: false },
+        ]},
+      { id: 7, text: "เวลากลางวันแดดแรง แผงโซลาร์เซลล์มักผลิตไฟฟ้าได้อย่างไร?",
+        choices: [
+          { text: "ได้มากขึ้น", correct: true },
+          { text: "ได้น้อยลง", correct: false },
+          { text: "เท่าเดิมเสมอ", correct: false },
+          { text: "ไม่ได้เลย", correct: false },
+        ]},
+      { id: 8, text: "อะไรช่วยให้แผงโซลาร์เซลล์ทำงานได้ดี?",
+        choices: [
+          { text: "ติดตั้งในที่โดนแดดเต็มที่", correct: true },
+          { text: "เอาผ้ามาคลุมไว้", correct: false },
+          { text: "แช่น้ำไว้", correct: false },
+          { text: "วางในที่มืด", correct: false },
+        ]},
+      { id: 9, text: "พลังงานแสงอาทิตย์เป็นพลังงานแบบใด?",
+        choices: [
+          { text: "พลังงานสะอาดและหมุนเวียน", correct: true },
+          { text: "พลังงานสกปรก", correct: false },
+          { text: "พลังงานใช้ครั้งเดียวหมด", correct: false },
+          { text: "พลังงานจากฟอสซิล", correct: false },
+        ]},
+      { id: 10, text: "สิ่งใดต่อไปนี้ใช้พลังงานแสงอาทิตย์ได้โดยตรง?",
+        choices: [
+          { text: "เครื่องคิดเลขพลังงานแสงอาทิตย์", correct: true },
+          { text: "เตาถ่าน", correct: false },
+          { text: "ไฟฉายแบตเตอรี่หมด", correct: false },
+          { text: "ตู้เย็นแก๊ส", correct: false },
+        ]},
+      { id: 11, text: "สภาพอากาศแบบใดที่ทำให้แผงโซลาร์เซลล์ผลิตไฟฟ้าได้น้อยลง?",
+        choices: [
+          { text: "เมฆหนา ฝนตก", correct: true },
+          { text: "ฟ้าโปร่ง", correct: false },
+          { text: "ท้องฟ้าสีคราม", correct: false },
+          { text: "แดดจัด", correct: false },
+        ]},
+      { id: 12, text: "การทำความสะอาดแผงโซลาร์เซลล์ช่วยอย่างไร?",
+        choices: [
+          { text: "ช่วยให้รับแสงได้ดีขึ้น", correct: true },
+          { text: "ทำให้แผงหนักขึ้น", correct: false },
+          { text: "ทำให้แผงมืดลง", correct: false },
+          { text: "ทำให้ไฟดับ", correct: false },
+        ]},
+      { id: 13, text: "พลังงานแสงอาทิตย์ช่วยลดการใช้เชื้อเพลิงใด?",
+        choices: [
+          { text: "เชื้อเพลิงฟอสซิล", correct: true },
+          { text: "น้ำสะอาด", correct: false },
+          { text: "อากาศ", correct: false },
+          { text: "ดิน", correct: false },
+        ]},
+      { id: 14, text: "อุปกรณ์ใดเปลี่ยนแสงให้เป็นไฟฟ้า?",
+        choices: [
+          { text: "โซลาร์เซลล์", correct: true },
+          { text: "ใบพัด", correct: false },
+          { text: "ท่อความร้อนใต้พิภพ", correct: false },
+          { text: "เตาชีวมวล", correct: false },
+        ]},
+      { id: 15, text: "การหันแผงโซลาร์เซลล์เข้าหาดวงอาทิตย์มีผลอย่างไร?",
+        choices: [
+          { text: "รับแสงได้มากขึ้น", correct: true },
+          { text: "รับลมน้อยลง", correct: false },
+          { text: "ทำให้ฝนตก", correct: false },
+          { text: "ทำให้ดินชื้น", correct: false },
+        ]},
+      { id: 16, text: "เขื่อนผลิตไฟฟ้าโดยใช้อะไรหมุนกังหัน?",
+        choices: [
+          { text: "การไหลของน้ำ", correct: true },
+          { text: "แสงแดด", correct: false },
+          { text: "ไฟจากแบตเตอรี่", correct: false },
+          { text: "ความเย็นของน้ำแข็ง", correct: false },
+        ]},
+      { id: 17, text: "พลังงานน้ำเป็นพลังงานชนิดใด?",
+        choices: [
+          { text: "พลังงานหมุนเวียน", correct: true },
+          { text: "พลังงานฟอสซิล", correct: false },
+          { text: "พลังงานหมดแล้วหมดเลย", correct: false },
+          { text: "พลังงานจากถ่านหิน", correct: false },
+        ]},
+      { id: 18, text: "อุปกรณ์ใดในโรงไฟฟ้าพลังน้ำที่หมุนด้วยแรงน้ำ?",
+        choices: [
+          { text: "กังหันน้ำ", correct: true },
+          { text: "แผงโซลาร์", correct: false },
+          { text: "เตาเผา", correct: false },
+          { text: "พัดลม", correct: false },
+        ]},
+      { id: 19, text: "พลังงานน้ำมาจากน้ำที่…",
+        choices: [
+          { text: "ไหลหรือเคลื่อนที่", correct: true },
+          { text: "หยุดนิ่ง", correct: false },
+          { text: "เดือด", correct: false },
+          { text: "กลายเป็นน้ำแข็ง", correct: false },
+        ]},
+      { id: 20, text: "สถานที่ใดมักมีศักยภาพผลิตไฟฟ้าพลังน้ำได้ดี?",
+        choices: [
+          { text: "แม่น้ำที่ไหลแรง", correct: true },
+          { text: "ทะเลทรายแห้งแล้ง", correct: false },
+          { text: "ทุ่งหญ้าแล้ง", correct: false },
+          { text: "ห้องเรียน", correct: false },
+        ]},
+      { id: 21, text: "พลังงานน้ำช่วยลดการปล่อยอะไร?",
+        choices: [
+          { text: "ก๊าซเรือนกระจก", correct: true },
+          { text: "ไอน้ำสะอาด", correct: false },
+          { text: "ออกซิเจน", correct: false },
+          { text: "กลิ่นหอม", correct: false },
+        ]},
+      { id: 22, text: "ไฟฟ้าพลังน้ำเกิดจากการแปลงพลังงานใดไปเป็นไฟฟ้า?",
+        choices: [
+          { text: "พลังงานจลน์ของน้ำ", correct: true },
+          { text: "พลังงานความเย็น", correct: false },
+          { text: "พลังงานเสียง", correct: false },
+          { text: "พลังงานแสงสีน้ำเงิน", correct: false },
+        ]},
+      { id: 23, text: "เขื่อนทำหน้าที่หลักอย่างไรในการผลิตไฟฟ้า?",
+        choices: [
+          { text: "กักเก็บน้ำและปล่อยน้ำให้ไหลผ่านกังหัน", correct: true },
+          { text: "ทำให้น้ำกลายเป็นดิน", correct: false },
+          { text: "เปลี่ยนแสงเป็นน้ำ", correct: false },
+          { text: "เก็บลมไว้", correct: false },
+        ]},
+      { id: 24, text: "พลังงานน้ำต่างจากพลังงานแสงอาทิตย์อย่างไร?",
+        choices: [
+          { text: "ใช้การไหลของน้ำแทนการใช้แสง", correct: true },
+          { text: "ใช้ความร้อนใต้ดิน", correct: false },
+          { text: "ใช้เศษพืช", correct: false },
+          { text: "ใช้ลม", correct: false },
+        ]},
+      { id: 25, text: "สัตว์น้ำตัวเล็ก ๆ ที่อยู่ใกล้เขื่อนควรได้รับการดูแลเรื่องใด?",
+        choices: [
+          { text: "ทางผ่านของปลา", correct: true },
+          { text: "ที่จอดรถปลา", correct: false },
+          { text: "เบาะนั่งปลา", correct: false },
+          { text: "แว่นตาปลา", correct: false },
+        ]},
+      { id: 26, text: "โรงไฟฟ้าพลังน้ำมักตั้งอยู่ที่ใด?",
+        choices: [
+          { text: "แหล่งน้ำและแม่น้ำ", correct: true },
+          { text: "กลางทะเลทราย", correct: false },
+          { text: "ใต้ดินลึกมาก", correct: false },
+          { text: "ยอดตึกสูง", correct: false },
+        ]},
+      { id: 27, text: "พลังงานน้ำช่วยให้ไฟฟ้ามีความ…",
+        choices: [
+          { text: "มั่นคงมากขึ้น", correct: true },
+          { text: "น้อยลงทุกวัน", correct: false },
+          { text: "หายไปหมด", correct: false },
+          { text: "ไหลย้อนกลับ", correct: false },
+        ]},
+      { id: 28, text: "พลังงานน้ำเหมาะกับพื้นที่ที่มี…",
+        choices: [
+          { text: "น้ำไหลตลอดและความสูงต่างระดับ", correct: true },
+          { text: "หิมะตลอดปีเท่านั้น", correct: false },
+          { text: "ไม่มีน้ำเลย", correct: false },
+          { text: "มีแต่ลมแรง", correct: false },
+        ]},
+      { id: 29, text: "อุปกรณ์ที่เปลี่ยนการหมุนเป็นไฟฟ้าในโรงไฟฟ้าพลังน้ำคือ?",
+        choices: [
+          { text: "เครื่องกำเนิดไฟฟ้า", correct: true },
+          { text: "เตาอบ", correct: false },
+          { text: "ปั๊มน้ำดื่ม", correct: false },
+          { text: "หลอดไฟ", correct: false },
+        ]},
+      { id: 30, text: "พลังงานน้ำเป็นมิตรกับสิ่งแวดล้อมเพราะ…",
+        choices: [
+          { text: "ไม่เผาไหม้เชื้อเพลิง", correct: true },
+          { text: "ใช้ถ่านหินจำนวนมาก", correct: false },
+          { text: "เผาใบไม้ตลอด", correct: false },
+          { text: "ปล่อยควันหนา", correct: false },
+        ]},
+      { id: 31, text: "กังหันลมทำงานโดยใช้พลังจากอะไร?",
+        choices: [
+          { text: "การพัดของลม", correct: true },
+          { text: "การไหลของหิน", correct: false },
+          { text: "แสงจากดาว", correct: false },
+          { text: "ความเย็นของน้ำแข็ง", correct: false },
+        ]},
+      { id: 32, text: "พื้นที่ใดเหมาะติดตั้งกังหันลม?",
+        choices: [
+          { text: "ที่โล่งและลมแรงสม่ำเสมอ", correct: true },
+          { text: "ป่าทึบ", correct: false },
+          { text: "ถ้ำใต้ดิน", correct: false },
+          { text: "ห้องปิดทึบ", correct: false },
+        ]},
+      { id: 33, text: "กังหันลมเปลี่ยนพลังงานลมเป็นอะไรเป็นลำดับแรก?",
+        choices: [
+          { text: "การหมุนของใบพัด", correct: true },
+          { text: "ความร้อน", correct: false },
+          { text: "แสง", correct: false },
+          { text: "เสียงเพลง", correct: false },
+        ]},
+      { id: 34, text: "วันที่ลมแรง กังหันลมมักผลิตไฟฟ้าได้อย่างไร?",
+        choices: [
+          { text: "ได้มากขึ้น", correct: true },
+          { text: "ได้น้อยลง", correct: false },
+          { text: "เท่าเดิม", correct: false },
+          { text: "ไม่ได้เลย", correct: false },
+        ]},
+      { id: 35, text: "พลังงานลมเป็นพลังงานแบบใด?",
+        choices: [
+          { text: "สะอาดและหมุนเวียน", correct: true },
+          { text: "สกปรก", correct: false },
+          { text: "ใช้แล้วหมดเลย", correct: false },
+          { text: "ฟอสซิล", correct: false },
+        ]},
+      { id: 36, text: "ใบพัดของกังหันลมถูกออกแบบให้…",
+        choices: [
+          { text: "รับลมและหมุนได้ดี", correct: true },
+          { text: "เก็บน้ำฝน", correct: false },
+          { text: "สะท้อนแสงแดด", correct: false },
+          { text: "ให้ความร้อน", correct: false },
+        ]},
+      { id: 37, text: "กังหันลมเปลี่ยนการหมุนเป็นไฟฟ้าด้วยอุปกรณ์ใด?",
+        choices: [
+          { text: "เครื่องกำเนิดไฟฟ้า", correct: true },
+          { text: "เตาอบ", correct: false },
+          { text: "หม้อหุงข้าว", correct: false },
+          { text: "โซลาร์เซลล์", correct: false },
+        ]},
+      { id: 38, text: "พลังงานลมต่างจากพลังงานน้ำอย่างไร?",
+        choices: [
+          { text: "ใช้การพัดของลมแทนการไหลของน้ำ", correct: true },
+          { text: "ใช้ความร้อนใต้ดิน", correct: false },
+          { text: "ใช้การเผาไหม้ฟืน", correct: false },
+          { text: "ใช้แสงอาทิตย์โดยตรง", correct: false },
+        ]},
+      { id: 39, text: "ลมเกิดจากอะไรเป็นหลัก?",
+        choices: [
+          { text: "อากาศร้อนลอยขึ้น อากาศเย็นลงมาแทน", correct: true },
+          { text: "ภูเขาเคลื่อนที่", correct: false },
+          { text: "ทะเลกลายเป็นเมฆ", correct: false },
+          { text: "รถวิ่งเร็ว", correct: false },
+        ]},
+      { id: 40, text: "บริเวณชายฝั่งมักมีลมอย่างไร?",
+        choices: [
+          { text: "ลมพัดสม่ำเสมอกว่า", correct: true },
+          { text: "ไม่มีลมเลย", correct: false },
+          { text: "ลมพัดเฉพาะกลางคืน", correct: false },
+          { text: "ลมพัดเฉพาะหน้าหนาว", correct: false },
+        ]},
+      { id: 41, text: "พลังงานลมช่วยลดการใช้เชื้อเพลิงใด?",
+        choices: [
+          { text: "ถ่านหินและน้ำมัน", correct: true },
+          { text: "น้ำสะอาด", correct: false },
+          { text: "เกลือ", correct: false },
+          { text: "ดินเหนียว", correct: false },
+        ]},
+      { id: 42, text: "การดูแลพื้นที่รอบกังหันลมควรทำอย่างไร?",
+        choices: [
+          { text: "ให้ปลอดภัยและโล่งลม", correct: true },
+          { text: "ปลูกต้นไม้บังลมรอบ ๆ", correct: false },
+          { text: "แขวนผ้าไว้ที่ใบพัด", correct: false },
+          { text: "ขุดหลุมลึกใกล้ฐาน", correct: false },
+        ]},
+      { id: 43, text: "พลังงานลมผลิตไฟฟ้าได้ดีที่สุดเมื่อ…",
+        choices: [
+          { text: "มีลมพัดต่อเนื่องพอเหมาะ", correct: true },
+          { text: "ไม่มีลมเลย", correct: false },
+          { text: "ลมแรงเกินจนหยุดระบบ", correct: false },
+          { text: "ฝุ่นเกาะใบพัด", correct: false },
+        ]},
+      { id: 44, text: "กังหันลมในทะเลเรียกว่าอะไรบ่อยที่สุด?",
+        choices: [
+          { text: "กังหันลมนอกชายฝั่ง", correct: true },
+          { text: "กังหันลมภูเขา", correct: false },
+          { text: "กังหันน้ำจืด", correct: false },
+          { text: "กังหันแดด", correct: false },
+        ]},
+      { id: 45, text: "พลังงานลมเป็นมิตรต่อสิ่งแวดล้อมเพราะ…",
+        choices: [
+          { text: "ไม่ปล่อยควันจากการเผาไหม้", correct: true },
+          { text: "ใช้น้ำมันมาก", correct: false },
+          { text: "ใช้ถ่านหินเยอะ", correct: false },
+          { text: "ต้องเผาฟืน", correct: false },
+        ]},
+      { id: 46, text: "พลังงานใต้พิภพมาจากอะไร?",
+        choices: [
+          { text: "ความร้อนใต้พื้นโลก", correct: true },
+          { text: "ความเย็นของฟ้า", correct: false },
+          { text: "แสงจันทร์", correct: false },
+          { text: "เสียงฟ้าร้อง", correct: false },
+        ]},
+      { id: 47, text: "แหล่งน้ำพุร้อนเกี่ยวข้องกับพลังงานใด?",
+        choices: [
+          { text: "พลังงานใต้พิภพ", correct: true },
+          { text: "พลังงานลม", correct: false },
+          { text: "พลังงานน้ำ", correct: false },
+          { text: "พลังงานชีวมวล", correct: false },
+        ]},
+      { id: 48, text: "โรงไฟฟ้าพลังงานใต้พิภพใช้ไอน้ำจากใต้ดินเพื่อ…",
+        choices: [
+          { text: "หมุนกังหันผลิตไฟฟ้า", correct: true },
+          { text: "แช่แข็งน้ำ", correct: false },
+          { text: "สร้างลม", correct: false },
+          { text: "ส่องไฟ", correct: false },
+        ]},
+      { id: 49, text: "พลังงานใต้พิภพเป็นพลังงาน…",
+        choices: [
+          { text: "สะอาดและหมุนเวียนในหลายพื้นที่", correct: true },
+          { text: "ฟอสซิล", correct: false },
+          { text: "สกปรก", correct: false },
+          { text: "ใช้แล้วหมดทันที", correct: false },
+        ]},
+      { id: 50, text: "สัญญาณตามธรรมชาติที่บอกว่าพื้นที่นั้นอาจมีพลังงานใต้พิภพคือ…",
+        choices: [
+          { text: "น้ำพุร้อนหรือไอร้อน", correct: true },
+          { text: "หิมะตกหนัก", correct: false },
+          { text: "พายุทราย", correct: false },
+          { text: "ฟ้าผ่าแรง", correct: false },
+        ]},
+      { id: 51, text: "พลังงานใต้พิภพช่วยลดการใช้เชื้อเพลิงอะไร?",
+        choices: [
+          { text: "ถ่านหินและน้ำมัน", correct: true },
+          { text: "น้ำดื่ม", correct: false },
+          { text: "เกลือ", correct: false },
+          { text: "ดินเหนียว", correct: false },
+        ]},
+      { id: 52, text: "ความร้อนใต้พิภพสามารถใช้ทำอะไรในบ้านได้?",
+        choices: [
+          { text: "ให้ความร้อนหรืออุ่นน้ำ", correct: true },
+          { text: "ทำให้หิมะตก", correct: false },
+          { text: "เปลี่ยนวันเป็นคืน", correct: false },
+          { text: "ทำให้ลมแรง", correct: false },
+        ]},
+      { id: 53, text: "พลังงานใต้พิภพต่างจากพลังงานลมอย่างไร?",
+        choices: [
+          { text: "ใช้ความร้อนใต้ดินแทนการพัดของลม", correct: true },
+          { text: "ใช้แผงโซลาร์เซลล์", correct: false },
+          { text: "ใช้กังหันน้ำ", correct: false },
+          { text: "ใช้เศษพืช", correct: false },
+        ]},
+      { id: 54, text: "แหล่งพลังงานใต้พิภพมักพบในพื้นที่…",
+        choices: [
+          { text: "ภูเขาไฟหรือรอยแยกเปลือกโลก", correct: true },
+          { text: "ชายหาดทรายขาวเท่านั้น", correct: false },
+          { text: "ทุ่งหญ้าราบหมด", correct: false },
+          { text: "ใต้น้ำลึกเท่านั้น", correct: false },
+        ]},
+      { id: 55, text: "ไอน้ำจากใต้ดินถูกส่งผ่านท่อเพื่อทำอะไร?",
+        choices: [
+          { text: "หมุนกังหันและผลิตไฟฟ้า", correct: true },
+          { text: "แช่แข็งอาหาร", correct: false },
+          { text: "เติมลมลูกโป่ง", correct: false },
+          { text: "ทำให้ห้องเย็นจัด", correct: false },
+        ]},
+      { id: 56, text: "พลังงานใต้พิภพถือเป็นพลังงานสะอาดเพราะ…",
+        choices: [
+          { text: "ปล่อยก๊าซเรือนกระจกน้อยมาก", correct: true },
+          { text: "เผาใบไม้จำนวนมาก", correct: false },
+          { text: "ใช้ถ่านหิน", correct: false },
+          { text: "จุดไฟเผาใต้ดิน", correct: false },
+        ]},
+      { id: 57, text: "ความร้อนใต้พิภพใช้ร่วมกับระบบทำความร้อนในบ้านเรียกว่า…",
+        choices: [
+          { text: "ระบบทำความร้อนใต้พิภพ", correct: true },
+          { text: "ระบบลมแดง", correct: false },
+          { text: "ระบบแสงส้ม", correct: false },
+          { text: "ระบบน้ำฟ้า", correct: false },
+        ]},
+      { id: 58, text: "ประโยชน์หนึ่งของพลังงานใต้พิภพคือ…",
+        choices: [
+          { text: "ใช้ได้ทั้งผลิตไฟฟ้าและให้ความร้อน", correct: true },
+          { text: "ใช้ทำให้เกิดหิมะ", correct: false },
+          { text: "ใช้ทำให้ลมแรงขึ้น", correct: false },
+          { text: "ใช้ทำให้แดดอ่อนลง", correct: false },
+        ]},
+      { id: 59, text: "พลังงานใต้พิภพต่างจากชีวมวลอย่างไร?",
+        choices: [
+          { text: "มาจากความร้อนใต้ดิน ไม่ใช่การเผาเศษพืช", correct: true },
+          { text: "มาจากแสงจันทร์", correct: false },
+          { text: "มาจากคลื่นทะเล", correct: false },
+          { text: "มาจากเสียงสัตว์", correct: false },
+        ]},
+      { id: 60, text: "ข้อใดเป็นตัวอย่างการใช้พลังงานใต้พิภพ?",
+        choices: [
+          { text: "น้ำพุร้อนใช้ให้ความอุ่นกับบ้าน", correct: true },
+          { text: "พัดลมตั้งโต๊ะ", correct: false },
+          { text: "เตาถ่าน", correct: false },
+          { text: "เทียนไข", correct: false },
+        ]},
+      { id: 61, text: "พลังงานชีวมวลมาจากอะไร?",
+        choices: [
+          { text: "เศษพืช ไม้ และของเหลือจากเกษตร", correct: true },
+          { text: "แสงจันทร์", correct: false },
+          { text: "หิน", correct: false },
+          { text: "กระดาษเงิน", correct: false },
+        ]},
+      { id: 62, text: "ตัวอย่างวัสดุชีวมวลคือข้อใด?",
+        choices: [
+          { text: "แกลบและชานอ้อย", correct: true },
+          { text: "เหล็กกล้า", correct: false },
+          { text: "หินอ่อน", correct: false },
+          { text: "แก้วใส", correct: false },
+        ]},
+      { id: 63, text: "พลังงานชีวมวลผลิตไฟฟ้าได้โดย…",
+        choices: [
+          { text: "เผาหรือแปรรูปเป็นก๊าซ/ของเหลวแล้วผลิตไฟฟ้า", correct: true },
+          { text: "ส่องแสง", correct: false },
+          { text: "แช่แข็ง", correct: false },
+          { text: "เป่าให้ลอย", correct: false },
+        ]},
+      { id: 64, text: "พลังงานชีวมวลช่วยเรื่องใดในชุมชนเกษตร?",
+        choices: [
+          { text: "ใช้ของเหลือให้เกิดประโยชน์", correct: true },
+          { text: "เพิ่มขยะให้มากขึ้น", correct: false },
+          { text: "ทำให้น้ำเสียมากขึ้น", correct: false },
+          { text: "ทำให้ดินแข็งเหมือนหิน", correct: false },
+        ]},
+      { id: 65, text: "เชื้อเพลิงชีวมวลที่เป็นก๊าซเรียกว่า…",
+        choices: [
+          { text: "ไบโอแก๊ส", correct: true },
+          { text: "ไบโอน้ำแข็ง", correct: false },
+          { text: "ไบโอหิน", correct: false },
+          { text: "ไบโอแสง", correct: false },
+        ]},
+      { id: 66, text: "เชื้อเพลิงชีวมวลที่เป็นของเหลว เช่น เอทานอล เรียกว่า…",
+        choices: [
+          { text: "ไบโอดีเซล/ไบโอเอทานอล", correct: true },
+          { text: "น้ำนมพลังงาน", correct: false },
+          { text: "น้ำหวานแสงอาทิตย์", correct: false },
+          { text: "น้ำลม", correct: false },
+        ]},
+      { id: 67, text: "การใช้เตาชีวมวลที่ดีควร…",
+        choices: [
+          { text: "เผาไหม้มีประสิทธิภาพ ควันน้อย", correct: true },
+          { text: "เผาใบไม้เปียก", correct: false },
+          { text: "อุดช่องอากาศเข้า", correct: false },
+          { text: "เผาในห้องปิดทึบ", correct: false },
+        ]},
+      { id: 68, text: "พลังงานชีวมวลต่างจากพลังงานแสงอาทิตย์อย่างไร?",
+        choices: [
+          { text: "ใช้วัสดุจากพืช/ของเหลือ แทนการใช้แสง", correct: true },
+          { text: "ใช้ลมพัด", correct: false },
+          { text: "ใช้น้ำไหล", correct: false },
+          { text: "ใช้ความร้อนใต้ดิน", correct: false },
+        ]},
+      { id: 69, text: "ตัวอย่างชีวมวลในบ้านเรือนคือ…",
+        choices: [
+          { text: "เศษใบไม้ กิ่งไม้แห้ง", correct: true },
+          { text: "เหล็กกล้า", correct: false },
+          { text: "หินกรวด", correct: false },
+          { text: "กระจกเงา", correct: false },
+        ]},
+      { id: 70, text: "ข้อดีของชีวมวลต่อสิ่งแวดล้อมคือ…",
+        choices: [
+          { text: "ใช้ของเหลือลดขยะ", correct: true },
+          { text: "เพิ่มควันหนา", correct: false },
+          { text: "ทำให้น้ำเสีย", correct: false },
+          { text: "ทำให้ดินแข็ง", correct: false },
+        ]},
+      { id: 71, text: "การทำไบโอแก๊สมักใช้วัสดุใด?",
+        choices: [
+          { text: "มูลสัตว์และเศษอาหาร", correct: true },
+          { text: "ทราย", correct: false },
+          { text: "กรวด", correct: false },
+          { text: "ใบมีด", correct: false },
+        ]},
+      { id: 72, text: "ไบโอดีเซลทำจากอะไรได้?",
+        choices: [
+          { text: "น้ำมันพืช", correct: true },
+          { text: "หินแกรนิต", correct: false },
+          { text: "น้ำเกลือ", correct: false },
+          { text: "ดินน้ำมัน", correct: false },
+        ]},
+      { id: 73, text: "ชีวมวลช่วยชุมชนได้อย่างไร?",
+        choices: [
+          { text: "สร้างพลังงานจากของเหลือ", correct: true },
+          { text: "ทำให้ของเหลือเพิ่มขึ้น", correct: false },
+          { text: "ทำให้ไฟฟ้าดับ", correct: false },
+          { text: "ทำให้ลมแรง", correct: false },
+        ]},
+      { id: 74, text: "เมื่อเผาชีวมวลควรระวังเรื่องใด?",
+        choices: [
+          { text: "ความปลอดภัยและควัน", correct: true },
+          { text: "สีของไฟ", correct: false },
+          { text: "ความหวานของควัน", correct: false },
+          { text: "เสียงนกร้อง", correct: false },
+        ]},
+      { id: 75, text: "ตัวอย่างการใช้ชีวมวลที่ง่ายในครัวเรือนคือ…",
+        choices: [
+          { text: "ใช้เตาชีวมวลหุงอาหาร", correct: true },
+          { text: "เปิดพัดลมแรงสุด", correct: false },
+          { text: "ใช้ไฟฉาย", correct: false },
+          { text: "เปิดน้ำก๊อกค้างไว้", correct: false },
+        ]},
+    ];
+
+   
+    
+
+ // -------- 2) สถานะเกม --------
+    const START_TIME = 30;
+    let timeLeft = START_TIME;
+    let timerId = null;
+    let score = 0;
+    let startAt = 0;
+    let order = [];
+    let ptr = 0;
+    let locked = false;
+    const wrongSet = new Set();
+
+    // -------- 3) อ้างอิง DOM --------
+    const screenStart = document.getElementById('screen-start');
+    const screenGame  = document.getElementById('screen-game');
+    const screenEnd   = document.getElementById('screen-end');
+    const btnStart   = document.getElementById('btnStart');
+    const timeEl     = document.getElementById('timeLeft');
+    const scoreEl    = document.getElementById('score');
+    const qTextEl    = document.getElementById('qText');
+    const choicesEl  = document.getElementById('choices');
+    const feedbackEl = document.getElementById('feedback');
+    const sumScoreEl = document.getElementById('sumScore');
+    const sumTimeEl  = document.getElementById('sumTime');
+    const sumWrongEl = document.getElementById('sumWrong');
+    const playerNameEl = document.getElementById('playerName');
+    const btnSave    = document.getElementById('btnSave');
+    const btnRestart = document.getElementById('btnRestart');
+    const lbStartEl  = document.getElementById('lbStart');
+    const lbEndEl    = document.getElementById('lbEnd');
+    const levelTextEl = document.getElementById('levelText');
+
+    // ---------- Level System ----------
+    const LEVEL_NAMES = [
+      "นักสำรวจพลังงาน",           // Lv.1
+      "ผู้ช่วยรักษ์โลก",            // Lv.2
+      "ทูตพลังงานสะอาด",           // Lv.3
+      "นักออกแบบระบบพลังงาน",        // Lv.4
+      "วิศวกรพลังงานหมุนเวียน",     // Lv.5
+      "ผู้เชี่ยวชาญสมาร์ตกริด",     // Lv.6
+      "ที่ปรึกษ์องค์กร",        // Lv.7
+      "นักวางแผนพลังงานแห่งเมือง",  // Lv.8
+      "ผู้นำโครงการด้านพลังงาน",      // Lv.9
+      "ตำนานที่ยังมีลมหายใจ",          // Lv.10
+    ];
+    function getLevelFromScore(score){
+      const lv = Math.floor(score / 10) + 1; // ทุก 10 คะแนน = +1 level
+      return lv;
+    }
+    function getLevelName(lv){
+      if (lv <= LEVEL_NAMES.length) return LEVEL_NAMES[lv-1];
+      return `ตำนานพลังงานสะอาด+${lv-10}`;
+    }
+    function updateLevelDisplay(currentScore) {
+      const newLv = getLevelFromScore(currentScore);
+      const newLvText = `Lv.${newLv} — ${getLevelName(newLv)}`;
+      if (levelTextEl && levelTextEl.textContent !== newLvText) {
+        levelTextEl.textContent = newLvText;
+        if (levelTextEl.parentElement) {
+          levelTextEl.parentElement.classList.add('level-pop');
+          setTimeout(() => {
+            levelTextEl.parentElement.classList.remove('level-pop');
+          }, 600);
+        }
+      }
+    }
+
+    // -------- 4) สลับหน้าจอ --------
+    function showScreen(name){
+      [screenStart, screenGame, screenEnd].forEach(s => s.classList.remove('active'));
+      if (name === 'start') screenStart.classList.add('active');
+      else if (name === 'game') screenGame.classList.add('active');
+      else if (name === 'end') screenEnd.classList.add('active');
+    }
+
+    // -------- 5) Helper: สุ่มสับอาร์เรย์ --------
+    function shuffleArray(arr){
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // -------- 6) สุ่มลำดับคำถาม --------
+    function shuffleOrder(){
+      order = shuffleArray([...QUESTIONS.keys()]);
+      ptr = 0;
+    }
+
+    // -------- 7) เริ่มเกม --------
+    function startGame(){
+      timeLeft = START_TIME;
+      score = 0;
+      wrongSet.clear();
+      locked = false;
+      scoreEl.textContent = score;
+      timeEl.textContent = timeLeft + 's';
+      feedbackEl.textContent = '';
+      playerNameEl.value = '';
+
+      updateLevelDisplay(score);
+
+      shuffleOrder();
+      startAt = Date.now();
+
+      if (timerId) clearInterval(timerId);
+      timerId = setInterval(() => {
+        timeLeft--;
+        if (timeLeft <= 0){
+          timeLeft = 0;
+          timeEl.textContent = '0s';
+          endGame();
+        } else {
+          timeEl.textContent = timeLeft + 's';
+        }
+      }, 1000);
+
+      showScreen('game');
+      renderCurrentQuestion();
+    }
+
+    // -------- 8) แสดงคำถาม --------
+    function renderCurrentQuestion(){
+      locked = false;
+
+      if (ptr >= order.length){
+        endGame();
+        return;
+      }
+
+      const q = QUESTIONS[ order[ptr] ];
+      qTextEl.textContent = `ข้อ ${q.id}: ${q.text}`;
+      choicesEl.innerHTML = '';
+      feedbackEl.textContent = '';
+
+      const shuffledChoices = shuffleArray(q.choices);
+
+      shuffledChoices.forEach((c) => {
+        const btn = document.createElement('div');
+        btn.className = 'choice';
+        btn.innerHTML = `<span>${c.text}</span>`;
+        btn.addEventListener('click', () => handleAnswer(c.correct, btn));
+        choicesEl.appendChild(btn);
+      });
+    }
+
+    // -------- 9) ตรวจคำตอบ + ปรับเวลา/คะแนน --------
+    function handleAnswer(isCorrect, clickedEl){
+      if (locked || timeLeft <= 0) return;
+      locked = true;
+
+      if (isCorrect){
+        score += 1.2;
+        timeLeft += 4;
+        scoreEl.textContent = score;
+        timeEl.textContent = timeLeft + 's';
+        clickedEl.classList.add('correct');
+        feedbackEl.textContent = 'ถูกต้อง! +4 วินาที, +1.2 คะแนน';
+        feedbackEl.className = 'feedback ok';
+
+        updateLevelDisplay(score);
+      } else {
+        timeLeft -= 2;
+        if (timeLeft < 0) timeLeft = 0;
+        timeEl.textContent = timeLeft + 's';
+        clickedEl.classList.add('incorrect');
+        feedbackEl.textContent = 'ผิด! -2 วินาที';
+        feedbackEl.className = 'feedback no';
+
+        const wrongId = QUESTIONS[ order[ptr] ].id;
+        wrongSet.add(wrongId);
+      }
+
+      if (timeLeft <= 0){
+        endGame();
+        return;
+      }
+
+      setTimeout(() => {
+        ptr++;
+        if (ptr >= order.length){
+          endGame();
+        } else {
+          renderCurrentQuestion();
+        }
+      }, 600);
+    }
+
+    // -------- 10) จบเกม + สรุปผล + Leaderboard --------
+    function endGame(){
+      if (timerId){
+        clearInterval(timerId);
+        timerId = null;
+      }
+      const elapsedSec = Math.round((Date.now() - startAt)/1000);
+      sumScoreEl.textContent = score;
+      sumTimeEl.textContent  = `${elapsedSec} วินาที`;
+
+      sumWrongEl.innerHTML = '';
+      if (wrongSet.size === 0){
+        const ok = document.createElement('div');
+        ok.className = 'wrong';
+        ok.style.borderColor = 'rgba(34,197,94,.6)';
+        ok.style.color = '#d1fae5';
+        ok.textContent = 'สุดยอด! ตอบถูกทุกข้อ';
+        sumWrongEl.appendChild(ok);
+      } else {
+        const wrongIds = [...wrongSet.values()].sort((a,b)=>a-b);
+        wrongIds.forEach(id => {
+          const q = QUESTIONS.find(x => x.id === id);
+          const item = document.createElement('div');
+          item.className = 'wrong';
+          item.textContent = `ข้อ ${id}: ${q?.text ?? '—'}`;
+          sumWrongEl.appendChild(item);
+        });
+      }
+
+      renderLeaderboard(lbEndEl);
+      renderLeaderboard(lbStartEl);
+      showScreen('end');
+    }
+
+    // -------- 11) Leaderboard (localStorage) --------
+    const LB_KEY = 'quizLeaderboard';
+    function getLB(){
+      try{
+        const raw = localStorage.getItem(LB_KEY);
+        return raw ? JSON.parse(raw) : [];
+      }catch(e){ return []; }
+    }
+    function setLB(arr){
+      localStorage.setItem(LB_KEY, JSON.stringify(arr));
+    }
+    function saveScore(name){
+      const trimmed = (name || '').trim();
+      if (!trimmed){
+        alert('กรุณากรอกชื่อผู้เล่นเพื่อบันทึกคะแนน');
+        return;
+      }
+      const elapsedSec = Math.round((Date.now() - startAt)/1000);
+      const record = { name: trimmed, score, time: elapsedSec, date: new Date().toISOString() };
+      const lb = getLB();
+      lb.push(record);
+      lb.sort((a,b) => (b.score - a.score) || (a.time - b.time)); // คะแนนมาก → เวลาน้อย
+      setLB(lb.slice(0, 20));
+      renderLeaderboard(lbEndEl);
+      renderLeaderboard(lbStartEl);
+      btnSave.textContent = 'บันทึกแล้ว ✓';
+      btnSave.classList.add('success');
+      setTimeout(() => {
+        btnSave.textContent = 'บันทึกคะแนน';
+        btnSave.classList.remove('success');
+      }, 1200);
+    }
+    function renderLeaderboard(targetEl){
+      const lb = getLB();
+      targetEl.innerHTML = '';
+      if (lb.length === 0){
+        const empty = document.createElement('div');
+        empty.className = 'lb-item';
+        empty.innerHTML = `
+          <div class="rank">–</div>
+          <div class="name">ยังไม่มีข้อมูลคะแนน</div>
+          <div class="score">0</div>
+          <div class="time">0s</div>
+        `;
+        targetEl.appendChild(empty);
+        return;
+      }
+      lb.forEach((r, i) => {
+        const lv = getLevelFromScore(r.score);
+        const lvName = getLevelName(lv);
+        const row = document.createElement('div');
+        row.className = 'lb-item';
+        row.innerHTML = `
+          <div class="rank">${i+1}</div>
+          <div class="name">${escapeHtml(r.name)} — Lv.${lv} (${lvName})</div>
+          <div class="score">⭐ ${r.score}</div>
+          <div class="time">⏱ ${r.time}s</div>
+        `;
+        targetEl.appendChild(row);
+      });
+    }
+
+    // -------- 12) ป้องกัน XSS เวลาแสดงชื่อ --------
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'","&#039;");
+    }
+
+    // -------- 13) Events --------
+    btnStart.addEventListener('click', startGame);
+    btnRestart.addEventListener('click', () => {
+      showScreen('start');
+      renderLeaderboard(lbStartEl);
+    });
+    btnSave.addEventListener('click', () => saveScore(playerNameEl.value));
+
+    // -------- 14) โหลดหน้าแรก: Leaderboard --------
+    renderLeaderboard(lbStartEl);
+  </script>
+</body>
+</html>
+
+
+

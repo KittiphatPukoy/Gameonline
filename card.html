@@ -1,0 +1,610 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>เกมจับคู่: พลังงานสะอาด</title>
+  <style>
+    :root{
+      --bg:#0f172a;
+      --card:#111827;
+      --muted:#9ca3af;
+      --text:#e5e7eb;
+      --accent:#22c55e;        /* สีหลัก */
+      --accent-weak:#166534;
+      --accent2:#60a5fa;
+      --accent3:#f59e0b;
+
+      --board-gap:12px;
+      --card-radius:16px;
+    }
+
+    *{ box-sizing: border-box; }
+    body{
+      margin:0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 600px at 20% 0%, #1f2937 0%, var(--bg) 35%, #0b1227 100%);
+    }
+
+    header{
+      padding:24px 16px; text-align:center;
+    }
+    h1{ margin:0; font-size: clamp(22px, 3.5vw, 34px); }
+    header p{ margin:8px 0 0; color:var(--muted); }
+
+    .container{
+      max-width:1100px; margin:24px auto; padding:0 16px;
+      display:grid; gap:16px; grid-template-columns: 1fr;
+    }
+    @media (min-width: 980px){
+      .container{ grid-template-columns: 1.3fr .9fr; }
+    }
+
+    .card-ui{
+      background: linear-gradient(180deg, #0b101a, var(--card));
+      border:1px solid #1f2937; border-radius:16px; padding:16px;
+      box-shadow: 0 10px 30px #00000055;
+    }
+
+    .row{
+      display:grid; gap:12px; grid-template-columns: 1fr;
+    }
+    @media (min-width: 640px){
+      .row{ grid-template-columns: 1fr 1fr; }
+    }
+    .stat{
+      display:flex; align-items:center; justify-content:space-between;
+      padding:12px; border-radius:12px; background:#0d1320; border:1px solid #1f2937;
+    }
+    .stat .label{ color:var(--muted); }
+    .stat .value{ font-weight:700; }
+
+    .controls{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+      margin-top:12px;
+    }
+    .input{
+      background:#0d1320; color:#e5e7eb; border:1px solid #1f2937;
+      border-radius:10px; padding:10px 12px; outline:none; width:220px;
+    }
+    .btn{
+      appearance:none; border:none; border-radius:12px; padding:10px 14px;
+      font-weight:600; cursor:pointer; transition: transform .06s ease, filter .1s ease, background .2s;
+    }
+    .btn:active{ transform: translateY(1px); }
+    .btn-primary{
+      background: linear-gradient(180deg, var(--accent), var(--accent-weak));
+      color:#05120a; box-shadow: 0 8px 24px #34d39955;
+    }
+    .btn-secondary{
+      background:#0f172a; color:#d1d5db; border:1px solid #1f2937;
+    }
+    .btn-danger{
+      background:#7f1d1d; color:#fff; border:1px solid #b91c1c;
+    }
+    .btn[disabled]{ filter:grayscale(.5) brightness(.8); cursor:not-allowed; }
+
+    /* กระดานเกม */
+    .board{
+      display:grid; gap:var(--board-gap);
+      grid-template-columns: repeat(3, 1fr);
+    }
+    @media (min-width: 560px){
+      .board{ grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .tile{
+      position:relative; width:100%;
+      aspect-ratio: 1 / 1; border-radius:var(--card-radius);
+      background:#0d1320; border:1px solid #243045;
+      perspective: 900px; padding:0;
+      cursor:pointer;
+    }
+    .tile:focus{ outline:2px solid var(--accent2); }
+    .tile[disabled]{ cursor:not-allowed; }
+
+    .face{
+      position:absolute; inset:0;
+      display:flex; align-items:center; justify-content:center;
+      border-radius:var(--card-radius);
+      backface-visibility: hidden;
+      transition: transform .35s ease, filter .2s;
+    }
+    .front{
+      background:
+        radial-gradient(300px 120px at 20% 0%, #0f172a, transparent 60%),
+        linear-gradient(135deg, #0c1324, #0d1726);
+      color:#93c5fd; font-size: clamp(22px, 8vw, 36px);
+      border:1px solid #263244;
+      transform: rotateY(0deg);
+    }
+    .back{
+      background:
+        linear-gradient(180deg, #0e1725, #0b1220);
+      font-size: clamp(26px, 9vw, 44px);
+      transform: rotateY(180deg);
+    }
+    .tile.flipped .front{ transform: rotateY(-180deg); }
+    .tile.flipped .back { transform: rotateY(0deg); }
+
+    .tile.matched{
+      border-color: var(--accent); box-shadow: 0 0 18px #34d39955;
+      animation: pulse .6s ease;
+    }
+    @keyframes pulse{
+      from{ filter:brightness(1); } 50%{ filter:brightness(1.3); } to{ filter:brightness(1); }
+    }
+
+    /* ตารางอันดับ */
+    table{
+      width:100%; border-collapse: collapse; overflow:hidden; border-radius:12px;
+      border:1px solid #263244; background:#0d1320;
+    }
+    th, td{ padding:10px; text-align:left; border-bottom:1px solid #1f2937; }
+    th{ background:#0f1626; color:#93c5fd; font-weight:700; }
+    tr:hover td{ background:#0f1626; }
+
+    footer{
+      text-align:center; color:var(--muted); padding:24px 16px;
+    }
+
+    /* โมดอลสรุปคะแนน */
+    .modal-backdrop{
+      position:fixed; inset:0; background:#00000088; display:none;
+      align-items:center; justify-content:center; z-index:999;
+    }
+    .modal{
+      width:min(540px, 92vw); background:#0d1320; border:1px solid #263244;
+      border-radius:16px; box-shadow: 0 20px 60px #00000088; padding:16px;
+    }
+    .modal h2{ margin:0 0 6px; }
+    .badge{
+      display:inline-flex; align-items:center; gap:6px;
+      background:#0f172a; border:1px solid #1f2937; color:#e5e7eb;
+      padding:6px 10px; border-radius:999px;
+    }
+    .summary-grid{
+      display:grid; grid-template-columns: 1fr 1fr; gap:10px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>เกมจับคู่: พลังงานสะอาด ♻️</h1>
+    <p>จับคู่ไอคอนพลังงานสะอาดให้ครบภายใน 60 วินาที — ถูกต้อง +10 คะแนน, ผิด -2 คะแนน</p>
+  </header>
+
+  <div class="container">
+    <!-- ฝั่งเกม -->
+    <section class="card-ui" aria-label="กระดานเกมและสถานะ">
+      <div class="row" style="margin-bottom:12px;">
+        <div class="stat">
+          <div class="label">เวลา</div>
+          <div class="value"><span id="time">60</span> วินาที</div>
+        </div>
+        <div class="stat">
+          <div class="label">คะแนน</div>
+          <div class="value"><span id="score">0</span> คะแนน</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="startBtn" class="btn btn-primary">เริ่มเกมใหม่</button>
+        <input id="playerName" class="input" placeholder="ชื่อผู้เล่น (ไม่บังคับ)" />
+        <button id="clearBtn" class="btn btn-danger" title="ล้างอันดับทั้งหมด">ล้างอันดับ</button>
+      </div>
+
+      <div style="height:12px;"></div>
+
+      <div id="board" class="board" aria-label="กระดานการ์ดจับคู่">
+        <!-- สร้างการ์ดด้วย JS -->
+      </div>
+    </section>
+
+    <!-- ฝั่งอันดับ -->
+    <section class="card-ui" aria-label="ตารางอันดับ Top 10">
+      <h2 style="margin-top:0;">🏆 อันดับ Top 10</h2>
+      <table id="leaderboard">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>ชื่อ</th>
+            <th>คะแนน</th>
+            <th>ระดับ</th>
+            <th>จับคู่สำเร็จ</th>
+            <th>เวลาใช้ไป</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- เติมด้วยสคริปต์ -->
+        </tbody>
+      </table>
+      <p style="color:var(--muted); margin-top:8px;">ข้อมูลถูกบันทึกใน Local Storage ของเบราว์เซอร์</p>
+    </section>
+  </div>
+
+  <!-- โมดอลสรุป -->
+  <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-labelledby="summaryTitle" aria-modal="true">
+      <h2 id="summaryTitle">สรุปผลรอบนี้</h2>
+      <div style="margin-bottom:8px;">
+        <span class="badge">ชื่อ: <strong id="mName"></strong></span>
+        <span class="badge">ระดับ: <strong id="mLevel"></strong></span>
+      </div>
+      <div class="summary-grid">
+        <div class="stat"><div class="label">คะแนน</div><div class="value"><span id="mScore">0</span></div></div>
+        <div class="stat"><div class="label">คู่ที่จับได้</div><div class="value"><span id="mPairs">0</span> / <span id="mTotal">0</span></div></div>
+        <div class="stat"><div class="label">คลิกผิด</div><div class="value"><span id="mMistakes">0</span> ครั้ง</div></div>
+        <div class="stat"><div class="label">เวลาใช้ไป</div><div class="value"><span id="mTimeUsed">0</span> วินาที</div></div>
+      </div>
+      <div style="margin-top:12px; display:flex; gap:10px; justify-content:flex-end;">
+        <button id="closeModal" class="btn btn-secondary">ปิด</button>
+        <button id="playAgain" class="btn btn-primary">เล่นอีกครั้ง</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    คลิกหรือกด Enter/Space เพื่อเปิดการ์ด | จับคู่ครบหรือหมดเวลาจะแสดงสรุปคะแนน
+  </footer>
+
+  <script>
+    // ---------------------------
+    // ค่าคงที่และสถานะเกม
+    // ---------------------------
+    const DURATION = 60;         // วินาที
+    const PAIRS = 8;             // จำนวนคู่ (รวมการ์ด 16 ใบ)
+    const SCORE_CORRECT = 10;    // +10 คะแนนต่อคู่ที่ถูก
+    const SCORE_WRONG = -2;      // -2 คะแนนต่อคู่ที่ผิด
+
+    const ITEMS = [
+      { key:'solar',    emoji:'☀️', name:'แสงอาทิตย์' },
+      { key:'wind',     emoji:'🌬️', name:'ลม' },
+      { key:'hydro',    emoji:'💧', name:'น้ำ' },
+      { key:'battery',  emoji:'🔋', name:'แบตเตอรี่' },
+      { key:'bio',      emoji:'🌱', name:'ชีวมวล' },
+      { key:'clean',    emoji:'⚡',  name:'ไฟฟ้าสะอาด' },
+      { key:'plug',     emoji:'🔌',  name:'ปลั๊กไฟ' },
+      { key:'recycle',  emoji:'♻️',  name:'รีไซเคิล' },
+    ];
+
+    let state = {
+      running:false,
+      timeLeft:DURATION,
+      score:0,
+      deck:[],           // [{key, emoji, name, matched, flipped}]
+      flippedIndices:[], // เก็บ index ที่เปิดอยู่ 2 ใบ
+      matchedPairs:0,
+      mistakes:0,
+      timerId:null
+    };
+
+    // ---------------------------
+    // DOM อ้างอิง
+    // ---------------------------
+    const boardEl = document.getElementById('board');
+    const timeEl  = document.getElementById('time');
+    const scoreEl = document.getElementById('score');
+    const startBtn= document.getElementById('startBtn');
+    const clearBtn= document.getElementById('clearBtn');
+    const nameInput = document.getElementById('playerName');
+
+    const leaderboardBody = document.querySelector('#leaderboard tbody');
+
+    const backdrop = document.getElementById('modalBackdrop');
+    const closeModal = document.getElementById('closeModal');
+    const playAgain = document.getElementById('playAgain');
+
+    const mName = document.getElementById('mName');
+    const mLevel= document.getElementById('mLevel');
+    const mScore = document.getElementById('mScore');
+    const mPairs = document.getElementById('mPairs');
+    const mTotal = document.getElementById('mTotal');
+    const mMistakes = document.getElementById('mMistakes');
+    const mTimeUsed = document.getElementById('mTimeUsed');
+
+    // ---------------------------
+    // Utilities
+    // ---------------------------
+    function fmt(n){ return n.toLocaleString('th-TH'); }
+    function clamp(val, min, max){ return Math.min(max, Math.max(min, val)); }
+    function maxScore(){ return PAIRS * SCORE_CORRECT; }
+
+    function getLevel(score){
+      const pct = Math.max(0, Math.min(1, score / maxScore()));
+      return Math.max(1, Math.min(10, Math.ceil(pct * 10)));
+    }
+
+    function shuffle(array){
+      // Fisher–Yates
+      for(let i = array.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function makeDeck(){
+      const selected = ITEMS.slice(0, PAIRS); // ใช้ 8 แบบแรก
+      const deck = [];
+      selected.forEach(item=>{
+        deck.push({...item, matched:false, flipped:false});
+        deck.push({...item, matched:false, flipped:false});
+      });
+      shuffle(deck);
+      return deck;
+    }
+
+    function renderBoard(){
+      boardEl.innerHTML = '';
+      state.deck.forEach((card, idx)=>{
+        const btn = document.createElement('button');
+        btn.className = 'tile' + (card.flipped ? ' flipped' : '') + (card.matched ? ' matched' : '');
+        btn.setAttribute('data-index', idx);
+        btn.setAttribute('aria-label', 'การ์ด ' + card.name);
+        btn.setAttribute('tabindex', '0');
+
+        btn.innerHTML = `
+          <div class="face front">🔒</div>
+          <div class="face back" aria-hidden="true">${card.emoji}</div>
+        `;
+        boardEl.appendChild(btn);
+      });
+    }
+
+    function updateUI(){
+      timeEl.textContent = state.timeLeft;
+      scoreEl.textContent = fmt(state.score);
+      // เปิด/ปิดปุ่มเริ่มตามสถานะ
+      startBtn.disabled = state.running;
+    }
+
+    function resetState(){
+      state.running = false;
+      state.timeLeft = DURATION;
+      state.score = 0;
+      state.deck = makeDeck();
+      state.flippedIndices = [];
+      state.matchedPairs = 0;
+      state.mistakes = 0;
+      if(state.timerId){ clearInterval(state.timerId); state.timerId = null; }
+      renderBoard();
+      updateUI();
+    }
+
+    // ---------------------------
+    // Logic หลักของเกม
+    // ---------------------------
+    function startGame(){
+      resetState();
+      state.running = true;
+
+      // เริ่มจับเวลา
+      state.timerId = setInterval(()=>{
+        state.timeLeft--;
+        updateUI();
+        if(state.timeLeft <= 0){
+          endGame();
+        }
+      }, 1000);
+
+      updateUI();
+    }
+
+    function endGame(){
+      if(state.timerId){
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+      state.running = false;
+      updateUI();
+
+      // บันทึกคะแนน
+      const name = (nameInput.value || '').trim() || `ผู้เล่น-${new Date().toLocaleTimeString('th-TH')}`;
+      const record = {
+        name,
+        score: state.score,
+        level: getLevel(state.score),
+        pairs: state.matchedPairs,
+        totalPairs: PAIRS,
+        mistakes: state.mistakes,
+        timeUsed: DURATION - state.timeLeft
+        // ไม่บันทึกวันที่ ตามที่ร้องขอ
+      };
+      saveScore(record);
+      renderLeaderboard();
+
+      // สรุปผล
+      showSummary(record);
+    }
+
+    function handleTileClick(idx){
+      if(!state.running) return;
+
+      const card = state.deck[idx];
+      if(card.matched || card.flipped) return; // กันคลิกใบเดิม/ที่จับแล้ว
+
+      // เปิดใบแรกหรือใบที่สอง
+      card.flipped = true;
+      state.flippedIndices.push(idx);
+      flipTileUI(idx, true);
+
+      if(state.flippedIndices.length === 2){
+        const [i1, i2] = state.flippedIndices;
+        const c1 = state.deck[i1];
+        const c2 = state.deck[i2];
+
+        if(c1.key === c2.key){
+          // จับคู่ถูก
+          c1.matched = true;
+          c2.matched = true;
+          state.matchedPairs++;
+          state.score += SCORE_CORRECT;
+
+          markMatchedUI(i1, true);
+          markMatchedUI(i2, true);
+
+          state.flippedIndices = [];
+
+          // ครบทุกคู่ → จบเกม
+          if(state.matchedPairs >= PAIRS){
+            endGame();
+          }
+        }else{
+          // จับคู่ผิด
+          state.score = clamp(state.score + SCORE_WRONG, 0, Infinity);
+          state.mistakes++;
+
+          // หน่วงเล็กน้อยแล้วปิดกลับ
+          setTimeout(()=>{
+            c1.flipped = false;
+            c2.flipped = false;
+            flipTileUI(i1, false);
+            flipTileUI(i2, false);
+            state.flippedIndices = [];
+          }, 700);
+        }
+      }
+
+      updateUI();
+    }
+
+    // ---------------------------
+    // UI Helpers
+    // ---------------------------
+    function flipTileUI(idx, flip){
+      const el = boardEl.querySelector(`.tile[data-index="${idx}"]`);
+      if(!el) return;
+      el.classList.toggle('flipped', !!flip);
+    }
+
+    function markMatchedUI(idx){
+      const el = boardEl.querySelector(`.tile[data-index="${idx}"]`);
+      if(!el) return;
+      el.classList.add('matched');
+    }
+
+    // คลิกบนกระดาน
+    boardEl.addEventListener('click', (e)=>{
+      const tile = e.target.closest('.tile');
+      if(!tile) return;
+      const idx = parseInt(tile.getAttribute('data-index'), 10);
+      handleTileClick(idx);
+    });
+
+    // รองรับคีย์บอร์ด (Enter/Space)
+    boardEl.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter' || e.key === ' '){
+        const tile = e.target.closest('.tile');
+        if(tile){
+          e.preventDefault();
+          const idx = parseInt(tile.getAttribute('data-index'), 10);
+          handleTileClick(idx);
+        }
+      }
+    });
+
+    // ---------------------------
+    // โมดอลสรุป
+    // ---------------------------
+    function showSummary(rec){
+      mName.textContent = rec.name;
+      mLevel.textContent = `Lv.${rec.level}`;
+      mScore.textContent = fmt(rec.score);
+      mPairs.textContent = fmt(rec.pairs);
+      mTotal.textContent = fmt(rec.totalPairs);
+      mMistakes.textContent = fmt(rec.mistakes);
+      mTimeUsed.textContent = fmt(rec.timeUsed);
+
+      backdrop.style.display = 'flex';
+      backdrop.setAttribute('aria-hidden', 'false');
+    }
+    function hideSummary(){
+      backdrop.style.display = 'none';
+      backdrop.setAttribute('aria-hidden', 'true');
+    }
+    closeModal.addEventListener('click', hideSummary);
+    playAgain.addEventListener('click', ()=>{
+      hideSummary();
+      startGame();
+    });
+
+    // ---------------------------
+    // Local Storage & Leaderboard
+    // ---------------------------
+    const LS_KEY = 'cleanEnergyMatchScores_v2'; // เปลี่ยนคีย์เพื่อไม่ชนกับของเดิมที่มี "วันที่"
+
+    function loadScores(){
+      try{
+        const raw = localStorage.getItem(LS_KEY);
+        if(!raw) return [];
+        const arr = JSON.parse(raw);
+        if(!Array.isArray(arr)) return [];
+        // รองรับข้อมูลเดิมที่อาจไม่มี level: คำนวณใหม่ขณะ render
+        return arr.filter(x => typeof x?.score === 'number' && x.score >= 0);
+      }catch(e){
+        console.warn('อ่านคะแนนไม่สำเร็จ', e);
+        return [];
+      }
+    }
+
+    function saveScore(rec){
+      const arr = loadScores();
+      arr.push(rec);
+      // เรียงคะแนนมาก → น้อย, ถ้าคะแนนเท่ากันให้ใช้เวลาใช้ไปน้อยกว่าอยู่บน
+      arr.sort((a,b)=> (b.score - a.score) || (a.timeUsed - b.timeUsed));
+      const trimmed = arr.slice(0, 100);
+      localStorage.setItem(LS_KEY, JSON.stringify(trimmed));
+    }
+
+    function renderLeaderboard(){
+      const arr = loadScores().slice(0, 10);
+      leaderboardBody.innerHTML = '';
+      if(arr.length === 0){
+        leaderboardBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">ยังไม่มีข้อมูลคะแนน</td></tr>`;
+        return;
+      }
+      arr.forEach((r, idx)=>{
+        const level = r.level ?? getLevel(r.score);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${idx+1}</td>
+          <td>${escapeHtml(r.name)}</td>
+          <td><strong>${fmt(r.score)}</strong></td>
+          <td>Lv.${level}</td>
+          <td>${fmt(r.pairs)} / ${fmt(r.totalPairs)}</td>
+          <td>${fmt(r.timeUsed)} วินาที</td>
+        `;
+        leaderboardBody.appendChild(tr);
+      });
+    }
+
+    function clearLeaderboard(){
+      if(confirm('ต้องการล้างอันดับทั้งหมดหรือไม่?')) {
+        localStorage.removeItem(LS_KEY);
+        renderLeaderboard();
+      }
+    }
+    clearBtn.addEventListener('click', clearLeaderboard);
+
+    function escapeHtml(s){
+      return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    // ---------------------------
+    // ปุ่มเริ่มเกม
+    // ---------------------------
+    startBtn.addEventListener('click', startGame);
+
+    // ---------------------------
+    // เริ่มต้น
+    // ---------------------------
+    resetState();
+    renderLeaderboard();
+    updateUI();
+  </script>
+</body>
+</html>
+``
